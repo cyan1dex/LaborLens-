@@ -186,8 +186,9 @@ namespace LaborLens {
                // If card is within current period window, add it (only if it meets your hours rule)
                if (card.shiftDate.Value.Date >= periodsStarts[position].start.Date &&
                    card.shiftDate.Value.Date <= periodsStarts[position].end.Date) {
-                  // your rule: only keep cards with > 6 actual hours
-                  if (card.totalHrsActual.TotalHours > 6) {
+                 
+                  // your rule: only keep cards with > 5 actual hours
+                  if (card.totalHrsActual.TotalHours > 5) {
                      sheet.timeCards.Add(card);
                      addedAnyInThisPeriod = true; // <- set TRUE only when we actually added
                   }

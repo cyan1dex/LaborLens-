@@ -6,6 +6,7 @@ using System.Collections.Specialized;
 using System.Reflection;
 using System.IO;
 using System.Xml.Linq;
+using System.Runtime.InteropServices.Marshalling;
 
 
 namespace LaborLens {
@@ -13,7 +14,7 @@ namespace LaborLens {
 
       public static string payrollFilename = "paydata2.txt";
       public static string timecardFilename = "timedata.txt";
-      public static string project = "Air";
+      public static string project = "Preserve";
 
       static void Main(string[] args)
       {
@@ -62,7 +63,7 @@ namespace LaborLens {
            var timecards2 = new SQL.SQLRepository().GetTimecards2(project);
             empCards = new SQL.SQLRepository().ConvertDataToDict(empCards, timecards2);
 
-        // new ExcelWriter().WriteTimecardsFlat(empCards);
+         //new ExcelWriter().WriteTimecardsFlat(empCards);
          #endregion
          #region write Data
          //using (System.IO.StreamWriter file = new System.IO.StreamWriter(@"C:\Users\CODICI\Desktop\output.txt", true)) {
@@ -147,19 +148,19 @@ namespace LaborLens {
 
          #region PAGA ANALYSIS (timesheets without stubs)
          ///////////Create timesheets from payperiod dates, only if there are timecards available (not stubs needed --> good in case they were not provided)
-         Paga p = new Paga(Globals.pagaInitDt, Globals.pagaEndDt); //Create 1st to 15th, then remaining part of the month
-        // Paga p = new Paga(Globals.pagaInitDt, Globals.pagaEndDt, 14); //Use this one to calculate at 14 or 7 days apart
+        // Paga p = new Paga(Globals.pagaInitDt, Globals.pagaEndDt); //Create 1st to 15th, then remaining part of the month
+         Paga p = new Paga(Globals.pagaInitDt, Globals.pagaEndDt, 14); //Use this one to calculate at 14 or 7 days apart
 
          //////These timesheets do not have the paystubs, since some could be missing//////////////////////////
          Dictionary<string, List<Timesheet>> timesheetsWithoutStubs = p.PopulatePeriods(empCards);
 
-      //    new ExcelWriter().WritePagaViolations(timesheetsWithoutStubs, p.periods);
+       //   new ExcelWriter().WritePagaViolations(timesheetsWithoutStubs, p.periods);
 
          ////////Create PAGA penalty for the months//////////////////////
          var pagaData = new PayPeriods();
          pagaData.CalculatePagaPeriods(timesheetsWithoutStubs, Globals.pagaInitDt); //Use the PAGA start date, populate using Sheets w/o stubs
-
-         analysis.totalWorkweeks = analysis.PeriodAnalysis(timesheetsWithoutStubs);
+        
+         analysis.totalWorkweeks = CountWorkWeeks(empCards);
          #endregion
 
          #region Populate Timesheets
@@ -197,8 +198,8 @@ namespace LaborLens {
 
          #region Salary analysis
         //  new ExcelWriter().PoulateRoster(rosterResults);
-       //   new ExcelWriter().PoulateSummaryPayData(stubs, analysis); //Write pay data by year
-        //   new ExcelWriter().WritePayDetails(stubs); //Write pay data by employee
+        //  new ExcelWriter().PoulateSummaryPayData(stubs, analysis); //Write pay data by year
+        //  new ExcelWriter().WritePayDetails(stubs); //Write pay data by employee
 
          //double totalHrs = 0;
          //double cnt = 0;
@@ -298,14 +299,23 @@ namespace LaborLens {
 
 
 
-      public static int GetTotalWorkweeks(Dictionary<string, List<Timesheet>> empSheets)
+      public static int CountWorkWeeks(Dictionary<string, List<Timecard>> empCards)
       {
          int total = 0;
-         foreach (KeyValuePair<string, List<Timesheet>> entry in empSheets) {
-            foreach (Timesheet s in entry.Value) {
-               total += s.GetWorkWeeks();
-            }
+
+         foreach (KeyValuePair<string, List<Timecard>> entry in empCards)
+         {
+            if (entry.Value == null)
+               continue;
+
+            total += entry.Value
+               .Where(c => c != null && c.shiftDate.HasValue && c.totalHrsActual.TotalHours > 0)
+               .Select(c => c.shiftDate.Value.Date)
+               .Select(d => d.AddDays(-(((int)d.DayOfWeek + 6) % 7)))   // Monday of that week
+               .Distinct()
+               .Count();
          }
+
          return total;
       }
 

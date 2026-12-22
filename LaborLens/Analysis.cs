@@ -168,8 +168,7 @@ namespace LaborLens {
             foreach (Timesheet sheet in entry.Value) {
                if (sheet.invalid)
                   continue;
-               if (sheet.periodBegin > new DateTime(2018, 1, 1))
-                  workedAfter = true;
+
                if (sheet.periodBegin != null && sheet.periodBegin.Value >= Globals.pagaInitDt && sheet.periodEnd.Value <= Globals.pagaEndDt)
                   totalWorkWeeksPAGA += sheet.GetWorkWeeks();
 
