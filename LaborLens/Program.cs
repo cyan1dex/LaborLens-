@@ -154,7 +154,7 @@ namespace LaborLens {
          //////These timesheets do not have the paystubs, since some could be missing//////////////////////////
          Dictionary<string, List<Timesheet>> timesheetsWithoutStubs = p.PopulatePeriods(empCards);
 
-       //   new ExcelWriter().WritePagaViolations(timesheetsWithoutStubs, p.periods);
+        //  new ExcelWriter().WritePagaViolations(timesheetsWithoutStubs, p.periods);
 
          ////////Create PAGA penalty for the months//////////////////////
          var pagaData = new PayPeriods();
